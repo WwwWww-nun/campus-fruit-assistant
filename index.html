@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f2">
+  <title>鲜果小掌柜 · 校园水果店助手</title>
+  <style>
+    :root {
+      --ink: #20332b;
+      --muted: #78857d;
+      --green: #2e7657;
+      --green-dark: #20583f;
+      --green-soft: #e8f2eb;
+      --line: #e9ede7;
+      --paper: #fff;
+      --bg: #f6f7f2;
+      --orange: #e9a34b;
+      --red: #d76555;
+      --shadow: 0 12px 35px rgba(32, 51, 43, .06);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .layout { min-height: 100vh; display: grid; grid-template-columns: 248px 1fr; }
+    aside { padding: 28px 18px; background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 10px 34px; }
+    .brand-mark { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 14px; color: white; font-size: 22px; background: var(--green); }
+    .brand strong { display: block; font-size: 16px; letter-spacing: .3px; }
+    .brand small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .nav-label { padding: 0 12px 10px; color: #a1aaa4; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; }
+    nav { display: grid; gap: 6px; }
+    .nav-item { width: 100%; padding: 12px 13px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 10px; background: transparent; color: #66746b; text-align: left; font-weight: 600; font-size: 13px; }
+    .nav-item:hover, .nav-item.active { background: var(--green-soft); color: var(--green-dark); }
+    .nav-icon { width: 19px; text-align: center; font-size: 17px; }
+    .side-note { margin-top: auto; padding: 16px; background: #f7f8f4; border-radius: 12px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .side-note strong { display: block; color: var(--ink); font-size: 12px; margin-bottom: 4px; }
+    main { min-width: 0; padding: 28px clamp(18px, 4vw, 52px) 48px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; gap: 15px; }
+    .date-label { color: var(--muted); font-size: 12px; }
+    h1 { font-size: clamp(23px, 3vw, 29px); margin: 5px 0 0; letter-spacing: -.5px; }
+    .today { display: flex; align-items: center; gap: 10px; padding: 9px 13px; background: white; border: 1px solid var(--line); border-radius: 10px; color: #58665e; font-size: 12px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .welcome { display: flex; justify-content: space-between; align-items: center; padding: 22px 26px; margin-bottom: 20px; border-radius: 16px; color: white; background: linear-gradient(110deg, #28694b, #49875e); overflow: hidden; position: relative; }
+    .welcome:after { content: "✿"; position: absolute; right: 24px; top: -34px; color: rgba(255,255,255,.1); font-size: 150px; }
+    .welcome h2 { margin: 0 0 7px; font-size: 19px; }
+    .welcome p { margin: 0; color: rgba(255,255,255,.78); font-size: 12px; }
+    .welcome .welcome-icon { z-index: 1; font-size: 36px; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+    .stat, .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+    .stat { min-height: 112px; padding: 17px 18px; }
+    .stat-top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 11px; }
+    .stat-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: var(--green-soft); font-size: 15px; }
+    .stat strong { display: block; margin-top: 11px; font-size: 25px; letter-spacing: -.5px; }
+    .stat strong small { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .columns { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; }
+    .panel { padding: 19px; min-width: 0; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; gap: 10px; }
+    .panel-head h2 { margin: 0; font-size: 14px; }
+    .panel-head p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .link-button { padding: 5px 0; color: var(--green); background: none; border: 0; font-size: 11px; font-weight: 700; }
+    .notice-list { display: grid; gap: 9px; }
+    .notice { display: flex; align-items: center; gap: 11px; padding: 11px 12px; background: #fbf8f1; border: 1px solid #f4ecdc; border-radius: 10px; }
+    .notice.urgent { background: #fff5f2; border-color: #f8e5df; }
+    .fruit-emoji { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: white; font-size: 18px; }
+    .notice-info { min-width: 0; flex: 1; }
+    .notice-info strong { display: block; font-size: 12px; }
+    .notice-info small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .badge { padding: 5px 8px; border-radius: 20px; background: #fff0dc; color: #a36a1e; white-space: nowrap; font-size: 10px; font-weight: 700; }
+    .badge.red { background: #fde9e5; color: #b7493d; }
+    .suggest-list { display: grid; gap: 9px; }
+    .suggest-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; }
+    .suggest-fruit { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 650; }
+    .suggest-qty { color: var(--green-dark); font-size: 12px; font-weight: 700; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 20px 0 14px; }
+    .toolbar p { margin: 0; color: var(--muted); font-size: 12px; }
+    .primary, .secondary, .danger-button { border-radius: 9px; padding: 10px 14px; border: 1px solid transparent; font-size: 12px; font-weight: 700; }
+    .primary { color: white; background: var(--green); }
+    .primary:hover { background: var(--green-dark); }
+    .secondary { color: #52635a; background: white; border-color: var(--line); }
+    .secondary:hover { background: #f8faf7; }
+    .danger-button { color: #b7493d; background: #fff; border-color: #f2d9d4; }
+    .form-grid { display: grid; grid-template-columns: repeat(5, minmax(100px, 1fr)) auto; gap: 10px; align-items: end; padding: 15px; margin-bottom: 15px; background: white; border: 1px solid var(--line); border-radius: 12px; }
+    .field label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 10px; font-weight: 650; }
+    .field input, .field select { width: 100%; min-width: 0; height: 38px; padding: 0 10px; color: var(--ink); background: #fff; border: 1px solid #e4e9e3; border-radius: 8px; outline: none; font-size: 12px; }
+    .field input:focus, .field select:focus { border-color: #7bad8e; box-shadow: 0 0 0 3px #e8f2eb; }
+    .table-wrap { overflow-x: auto; background: white; border: 1px solid var(--line); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; min-width: 620px; }
+    th { padding: 12px 14px; background: #fafbf8; color: #8a958d; text-align: left; font-size: 10px; font-weight: 700; }
+    td { padding: 13px 14px; border-top: 1px solid #f0f2ee; color: #48584e; font-size: 12px; }
+    td strong { color: var(--ink); }
+    .fruit-cell { display: flex; align-items: center; gap: 9px; font-weight: 650; color: var(--ink); }
+    .qty-low { color: #bc654a; font-weight: 700; }
+    .empty { padding: 34px 15px; color: #9aa49c; text-align: center; font-size: 12px; }
+    .help { padding: 13px 15px; margin-top: 13px; border-radius: 10px; background: #eef5ef; color: #54705d; font-size: 11px; line-height: 1.7; }
+    .recommend-card { margin-bottom: 12px; padding: 17px; background: white; border: 1px solid var(--line); border-radius: 12px; }
+    .recommend-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .recommend-title .fruit-cell { font-size: 14px; }
+    .recommend-calculation { margin: 12px 0; padding: 10px 11px; border-radius: 8px; background: #f7f9f6; color: var(--muted); font-size: 11px; }
+    .recommend-calculation strong { color: var(--ink); }
+    .recommend-meta { color: var(--muted); font-size: 10px; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 5; padding: 20px; place-items: center; background: rgba(19, 34, 26, .38); }
+    .modal-backdrop.open { display: grid; }
+    .modal { width: min(440px, 100%); padding: 22px; border-radius: 16px; background: white; box-shadow: 0 20px 70px rgba(0,0,0,.18); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 17px; }
+    .modal-head h2 { margin: 0; font-size: 17px; }
+    .close { border: 0; background: transparent; color: var(--muted); font-size: 22px; }
+    .modal-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .modal-fields .field:first-child { grid-column: 1 / -1; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 19px; }
+    .toast { position: fixed; right: 22px; bottom: 22px; z-index: 9; padding: 12px 16px; border-radius: 10px; color: white; background: #243d30; box-shadow: var(--shadow); font-size: 12px; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .small-action { padding: 5px 8px; background: white; border: 1px solid var(--line); border-radius: 7px; color: #69766d; font-size: 10px; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 200px 1fr; } .stats { grid-template-columns: repeat(2, 1fr); } .columns { grid-template-columns: 1fr; } .form-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 620px) {
+      .layout { display: block; padding-bottom: 63px; }
+      aside { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; height: 62px; padding: 5px 9px; border-top: 1px solid var(--line); border-right: 0; }
+      .brand, .nav-label, .side-note { display: none; }
+      nav { grid-template-columns: repeat(4, 1fr); gap: 2px; }
+      .nav-item { flex-direction: column; justify-content: center; gap: 2px; padding: 5px 2px; font-size: 9px; }
+      .nav-icon { font-size: 16px; }
+      main { padding: 20px 15px 28px; }
+      .topbar { margin-bottom: 20px; }
+      .today { padding: 8px; font-size: 10px; }
+      .welcome { padding: 17px 18px; }
+      .welcome .welcome-icon { font-size: 28px; }
+      .stat { min-height: 100px; padding: 13px; }
+      .stat strong { font-size: 22px; }
+      .form-grid { grid-template-columns: 1fr 1fr; }
+      .toolbar { align-items: flex-start; }
+      .toolbar .primary { white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <div class="brand">
+        <div class="brand-mark">🍊</div>
+        <div><strong>鲜果小掌柜</strong><small>校园水果店经营助手</small></div>
+      </div>
+      <div class="nav-label">工作台</div>
+      <nav>
+        <button class="nav-item active" data-page="dashboard"><span class="nav-icon">⌂</span>经营概览</button>
+        <button class="nav-item" data-page="inventory"><span class="nav-icon">▤</span>库存管理</button>
+        <button class="nav-item" data-page="sales"><span class="nav-icon">↗</span>销售台账</button>
+        <button class="nav-item" data-page="suggestions"><span class="nav-icon">✦</span>明日备货</button>
+      </nav>
+      <div class="side-note"><strong>小提示</strong>每天登记销量，建议会参考近 7 天的销售记录。刚开始数据较少时，请结合经验判断。</div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div><div class="date-label" id="todayLabel"></div><h1 id="pageTitle">今天经营得怎么样？</h1></div>
+        <div class="today">☀️ <span>校园水果店</span></div>
+      </header>
+
+      <section class="page active" id="page-dashboard">
+        <div class="welcome"><div><h2>早上好，今天也要生意兴隆 🌱</h2><p>先看看库存和临期提醒，再安排今天的销售与补货。</p></div><div class="welcome-icon">🍃</div></div>
+        <div class="stats">
+          <div class="stat"><div class="stat-top"><span>在售水果</span><span class="stat-icon">🍎</span></div><strong id="statProducts">0 <small>种</small></strong></div>
+          <div class="stat"><div class="stat-top"><span>库存总量</span><span class="stat-icon">📦</span></div><strong id="statStock">0 <small>斤</small></strong></div>
+          <div class="stat"><div class="stat-top"><span>今日销量</span><span class="stat-icon">🧺</span></div><strong id="statSales">0 <small>斤</small></strong></div>
+          <div class="stat"><div class="stat-top"><span>临期提醒</span><span class="stat-icon">⏰</span></div><strong id="statExpiring">0 <small>批</small></strong></div>
+        </div>
+        <div class="columns">
+          <div class="panel"><div class="panel-head"><div><h2>需要优先留意</h2><p>临近到期或已经到期的水果批次</p></div><button class="link-button" data-go="inventory">查看库存 →</button></div><div class="notice-list" id="dashboardExpiry"></div></div>
+          <div class="panel"><div class="panel-head"><div><h2>明日备货小建议</h2><p>基于近期销量估算，记得结合实际情况</p></div><button class="link-button" data-go="suggestions">全部建议 →</button></div><div class="suggest-list" id="dashboardSuggestions"></div></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-inventory">
+        <div class="toolbar"><p>按进货批次记录库存，系统会自动计算到期日期。</p><button class="primary" id="openFruitModal">＋ 添加水果</button></div>
+        <div class="form-grid" id="purchaseForm">
+          <div class="field"><label>水果</label><select id="purchaseFruit"></select></div>
+          <div class="field"><label>进货数量（斤）</label><input id="purchaseQty" type="number" min="0.1" step="0.1" placeholder="例如 10"></div>
+          <div class="field"><label>进货日期</label><input id="purchaseDate" type="date"></div>
+          <div class="field"><label>保质期（天）</label><input id="purchaseShelf" type="number" min="1" placeholder="例如 5"></div>
+          <button class="primary" id="addPurchase">记录进货</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>水果</th><th>当前库存</th><th>安全库存</th><th>进货日期</th><th>到期日期</th><th>状态</th></tr></thead><tbody id="inventoryRows"></tbody></table></div>
+        <div class="help">库存按进货批次管理；登记销售时会优先扣减较早到期的批次。临期提醒默认显示 3 天内到期的批次。</div>
+      </section>
+
+      <section class="page" id="page-sales">
+        <div class="toolbar"><p>每天记一次销量，积累记录后备货建议会更有参考价值。</p></div>
+        <div class="form-grid" id="salesForm">
+          <div class="field"><label>水果</label><select id="salesFruit"></select></div>
+          <div class="field"><label>销售数量（斤）</label><input id="salesQty" type="number" min="0.1" step="0.1" placeholder="例如 3"></div>
+          <div class="field"><label>销售日期</label><input id="salesDate" type="date"></div>
+          <button class="primary" id="addSale">登记销售</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>日期</th><th>水果</th><th>销量</th><th>记录时间</th></tr></thead><tbody id="salesRows"></tbody></table></div>
+        <div class="help">录入历史销量也可以帮助生成建议。系统不会把历史销售记录再次扣减库存；只有今天及之后登记的销售会更新库存。</div>
+      </section>
+
+      <section class="page" id="page-suggestions">
+        <div class="toolbar"><p>参考近 7 天平均销量计算；数据不足 7 天时会提示谨慎参考。</p><button class="secondary" id="exportCsv">导出台账 CSV</button></div>
+        <div id="suggestionCards"></div>
+        <div class="help">建议计算方式：近 7 天日均销量 + 安全库存 − 当前库存，结果向上取整且最低为 0。该工具用于辅助决策，不保证销量预测准确。</div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="fruitModal">
+    <div class="modal">
+      <div class="modal-head"><h2>添加水果和首批进货</h2><button class="close" id="closeFruitModal" aria-label="关闭">×</button></div>
+      <div class="modal-fields">
+        <div class="field"><label>水果名称</label><input id="newName" placeholder="例如：苹果"></div>
+        <div class="field"><label>首批进货（斤）</label><input id="newQty" type="number" min="0" step="0.1" placeholder="例如：12"></div>
+        <div class="field"><label>安全库存（斤）</label><input id="newSafety" type="number" min="0" step="0.1" value="2"></div>
+        <div class="field"><label>保质期（天）</label><input id="newShelf" type="number" min="1" placeholder="例如：5"></div>
+        <div class="field"><label>进货日期</label><input id="newDate" type="date"></div>
+      </div>
+      <div class="modal-actions"><button class="secondary" id="cancelFruit">取消</button><button class="primary" id="saveFruit">保存水果</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const KEY = "fresh-fruit-assistant-v1";
+    const today = localDate(new Date());
+    const emojis = { "苹果":"🍎", "香蕉":"🍌", "橙子":"🍊", "草莓":"🍓", "西瓜":"🍉", "葡萄":"🍇", "梨":"🍐", "芒果":"🥭", "桃":"🍑", "蓝莓":"🫐", "猕猴桃":"🥝", "火龙果":"🐉" };
+    const titles = { dashboard: "今天经营得怎么样？", inventory: "库存管理", sales: "销售台账", suggestions: "明日备货建议" };
+    function localDate(d) { const x = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return x.toISOString().slice(0, 10); }
+    function shiftDate(iso, days) { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + days); return localDate(d); }
+    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+    function emoji(name) { return emojis[name] || "🍏"; }
+    function readData() {
+      try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch (e) { console.error("读取本地数据失败", e); }
+      const sample = {
+        products: [
+          { id:"p-apple", name:"苹果", safety:3, shelf:7 },
+          { id:"p-banana", name:"香蕉", safety:2, shelf:5 },
+          { id:"p-orange", name:"橙子", safety:2, shelf:10 }
+        ],
+        batches: [
+          { id:"b-apple", productId:"p-apple", qty:8, purchaseDate:shiftDate(today,-1), shelf:7 },
+          { id:"b-banana", productId:"p-banana", qty:4, purchaseDate:shiftDate(today,-3), shelf:5 },
+          { id:"b-orange", productId:"p-orange", qty:6, purchaseDate:shiftDate(today,-1), shelf:10 }
+        ],
+        sales: [
+          { id:"s1", productId:"p-apple", qty:5, date:shiftDate(today,-1), createdAt:"08:30" },
+          { id:"s2", productId:"p-banana", qty:4, date:shiftDate(today,-1), createdAt:"08:32" },
+          { id:"s3", productId:"p-orange", qty:3, date:shiftDate(today,-2), createdAt:"08:35" },
+          { id:"s4", productId:"p-apple", qty:6, date:shiftDate(today,-3), createdAt:"08:40" },
+          { id:"s5", productId:"p-banana", qty:5, date:shiftDate(today,-4), createdAt:"08:45" }
+        ]
+      };
+      localStorage.setItem(KEY, JSON.stringify(sample));
+      return sample;
+    }
+    let data = readData();
+    function save() { localStorage.setItem(KEY, JSON.stringify(data)); render(); }
+    function product(id) { return data.products.find(p => p.id === id); }
+    function stockFor(id) { return data.batches.filter(b => b.productId === id).reduce((s,b) => s + Number(b.qty), 0); }
+    function expiringBatches() {
+      return data.batches.filter(b => Number(b.qty) > 0).map(b => ({ ...b, product:product(b.productId), days:Math.ceil((new Date(b.purchaseDate + "T12:00:00").getTime() + Number(b.shelf) * 86400000 - new Date(today + "T12:00:00").getTime()) / 86400000) }))
+        .filter(b => b.product && b.days <= 3).sort((a,b) => a.days - b.days);
+    }
+    function recommendation(p) {
+      const start = shiftDate(today, -6);
+      const recent = data.sales.filter(s => s.productId === p.id && s.date >= start && s.date <= today);
+      const avg = recent.reduce((sum,s) => sum + Number(s.qty), 0) / 7;
+      const suggestion = Math.max(0, Math.ceil(avg + Number(p.safety || 0) - stockFor(p.id)));
+      const daysRecorded = new Set(recent.map(s => s.date)).size;
+      return { avg, suggestion, daysRecorded };
+    }
+    function renderSelects() {
+      const options = data.products.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join("");
+      ["purchaseFruit","salesFruit"].forEach(id => { const el = document.getElementById(id); const old = el.value; el.innerHTML = options || '<option value="">请先添加水果</option>'; if (data.products.some(p => p.id === old)) el.value = old; });
+      const shelf = document.getElementById("purchaseShelf");
+      const selected = product(document.getElementById("purchaseFruit").value);
+      if (selected && !shelf.value) shelf.value = selected.shelf || "";
+    }
+    function renderInventory() {
+      const rows = data.products.map(p => {
+        const batches = data.batches.filter(b => b.productId === p.id && Number(b.qty) > 0).sort((a,b) => a.purchaseDate.localeCompare(b.purchaseDate));
+        if (!batches.length) return `<tr><td><div class="fruit-cell"><span>${emoji(p.name)}</span>${escapeHtml(p.name)}</div></td><td class="qty-low">0 斤</td><td>${p.safety} 斤</td><td>—</td><td>—</td><td><span class="badge red">库存不足</span></td></tr>`;
+        return batches.map(b => {
+          const expiry = shiftDate(b.purchaseDate, Number(b.shelf));
+          const days = Math.ceil((new Date(expiry+"T12:00:00")-new Date(today+"T12:00:00"))/86400000);
+          const status = days < 0 ? '<span class="badge red">已过期</span>' : days <= 3 ? `<span class="badge red">${days === 0 ? "今日到期" : `${days} 天内到期`}</span>` : '<span class="badge">正常</span>';
+          return `<tr><td><div class="fruit-cell"><span>${emoji(p.name)}</span>${escapeHtml(p.name)}</div></td><td>${Number(b.qty).toLocaleString()} 斤</td><td>${p.safety} 斤</td><td>${b.purchaseDate}</td><td>${expiry}</td><td>${status}</td></tr>`;
+        }).join("");
+      }).join("");
+      document.getElementById("inventoryRows").innerHTML = rows || '<tr><td colspan="6"><div class="empty">还没有水果，点“添加水果”开始记录吧。</div></td></tr>';
+    }
+    function renderSales() {
+      const rows = [...data.sales].sort((a,b) => b.date.localeCompare(a.date)).map(s => `<tr><td>${escapeHtml(s.date)}</td><td><div class="fruit-cell"><span>${emoji(product(s.productId)?.name || "")}</span>${escapeHtml(product(s.productId)?.name || "已删除水果")}</div></td><td><strong>${Number(s.qty).toLocaleString()} 斤</strong></td><td>${escapeHtml(s.createdAt || "—")}</td></tr>`).join("");
+      document.getElementById("salesRows").innerHTML = rows || '<tr><td colspan="4"><div class="empty">还没有销售记录。</div></td></tr>';
+    }
+    function renderSuggestions() {
+      const content = data.products.map(p => {
+        const r = recommendation(p), stock = stockFor(p.id);
+        return `<div class="recommend-card"><div class="recommend-title"><div class="fruit-cell"><span>${emoji(p.name)}</span>${escapeHtml(p.name)}</div><span class="${r.suggestion ? "badge" : "badge"}">${r.suggestion ? `建议补 ${r.suggestion} 斤` : "暂不建议补货"}</span></div><div class="recommend-calculation">近 7 天日均 <strong>${r.avg.toFixed(1)} 斤</strong> + 安全库存 <strong>${p.safety} 斤</strong> − 当前库存 <strong>${stock.toFixed(1)} 斤</strong> = 建议进货 <strong>${r.suggestion} 斤</strong></div><div class="recommend-meta">${r.daysRecorded < 4 ? `记录日期较少（${r.daysRecorded} 天有销售），建议结合经验判断。` : `已参考近 7 天记录；建议仅供参考。`}</div></div>`;
+      }).join("");
+      document.getElementById("suggestionCards").innerHTML = content || '<div class="panel empty">先添加水果和库存，再查看备货建议。</div>';
+      const preview = [...data.products].map(p => ({p, r:recommendation(p)})).sort((a,b) => b.r.suggestion-a.r.suggestion).slice(0,4);
+      document.getElementById("dashboardSuggestions").innerHTML = preview.length ? preview.map(({p,r}) => `<div class="suggest-row"><div class="suggest-fruit"><span>${emoji(p.name)}</span>${escapeHtml(p.name)}</div><div class="suggest-qty">${r.suggestion ? `建议补 ${r.suggestion} 斤` : "库存暂充足"}</div></div>`).join("") : '<div class="empty">添加水果后显示建议</div>';
+    }
+    function renderExpiry() {
+      const items = expiringBatches();
+      document.getElementById("dashboardExpiry").innerHTML = items.length ? items.slice(0,5).map(b => `<div class="notice ${b.days <= 1 ? "urgent" : ""}"><div class="fruit-emoji">${emoji(b.product.name)}</div><div class="notice-info"><strong>${escapeHtml(b.product.name)} · ${Number(b.qty)} 斤</strong><small>${b.days < 0 ? `已过期 ${Math.abs(b.days)} 天` : b.days === 0 ? "今天到期" : `${b.days} 天后到期`}，建议优先售卖</small></div><span class="badge ${b.days <= 1 ? "red" : ""}">${b.days < 0 ? "已过期" : "临期"}</span></div>`).join("") : '<div class="empty">目前没有临期批次，库存状态不错。</div>';
+      document.getElementById("statExpiring").innerHTML = `${items.length} <small>批</small>`;
+    }
+    function renderDashboard() {
+      document.getElementById("statProducts").innerHTML = `${data.products.length} <small>种</small>`;
+      document.getElementById("statStock").innerHTML = `${data.batches.reduce((s,b)=>s+Number(b.qty),0).toFixed(1).replace(/\.0$/,"")} <small>斤</small>`;
+      const sold = data.sales.filter(s => s.date === today).reduce((sum,s)=>sum+Number(s.qty),0);
+      document.getElementById("statSales").innerHTML = `${sold.toFixed(1).replace(/\.0$/,"")} <small>斤</small>`;
+      renderExpiry();
+    }
+    function render() { renderSelects(); renderInventory(); renderSales(); renderSuggestions(); renderDashboard(); }
+    function toast(message) { const el = document.getElementById("toast"); el.textContent = message; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"), 2400); }
+    function showPage(name) {
+      document.querySelectorAll(".page").forEach(el => el.classList.toggle("active", el.id === `page-${name}`));
+      document.querySelectorAll(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.page === name));
+      document.getElementById("pageTitle").textContent = titles[name];
+    }
+    document.querySelectorAll(".nav-item").forEach(btn => btn.addEventListener("click", () => showPage(btn.dataset.page)));
+    document.querySelectorAll("[data-go]").forEach(btn => btn.addEventListener("click", () => showPage(btn.dataset.go)));
+    document.getElementById("todayLabel").textContent = new Date().toLocaleDateString("zh-CN", {year:"numeric", month:"long", day:"numeric", weekday:"long"});
+    ["purchaseDate","salesDate","newDate"].forEach(id => document.getElementById(id).value = today);
+    document.getElementById("purchaseFruit").addEventListener("change", e => { const p=product(e.target.value); document.getElementById("purchaseShelf").value = p?.shelf || ""; });
+    document.getElementById("openFruitModal").addEventListener("click", () => document.getElementById("fruitModal").classList.add("open"));
+    ["closeFruitModal","cancelFruit"].forEach(id => document.getElementById(id).addEventListener("click", () => document.getElementById("fruitModal").classList.remove("open")));
+    document.getElementById("fruitModal").addEventListener("click", e => { if(e.target.id==="fruitModal") e.currentTarget.classList.remove("open"); });
+    document.getElementById("saveFruit").addEventListener("click", () => {
+      const name=document.getElementById("newName").value.trim(), qty=Number(document.getElementById("newQty").value || 0), safety=Number(document.getElementById("newSafety").value || 0), shelf=Number(document.getElementById("newShelf").value), date=document.getElementById("newDate").value;
+      if(!name || !Number.isFinite(safety) || safety<0 || !Number.isFinite(qty) || qty<0 || !Number.isInteger(shelf) || shelf<1 || !date) return toast("请填写水果名、库存、安全库存和有效保质期");
+      if(data.products.some(p=>p.name.toLowerCase()===name.toLowerCase())) return toast("这个水果已经添加过了");
+      const id="p-"+Date.now(); data.products.push({id,name,safety,shelf});
+      if(qty>0) data.batches.push({id:"b-"+Date.now(),productId:id,qty,purchaseDate:date,shelf});
+      save(); document.getElementById("fruitModal").classList.remove("open"); ["newName","newQty","newShelf"].forEach(x=>document.getElementById(x).value=""); toast("水果已添加");
+    });
+    document.getElementById("addPurchase").addEventListener("click", () => {
+      const productId=document.getElementById("purchaseFruit").value, qty=Number(document.getElementById("purchaseQty").value), date=document.getElementById("purchaseDate").value, shelf=Number(document.getElementById("purchaseShelf").value);
+      if(!productId || !Number.isFinite(qty) || qty<=0 || !date || !Number.isInteger(shelf) || shelf<1) return toast("请填写有效的进货信息");
+      const p=product(productId); p.shelf=shelf;
+      data.batches.push({id:"b-"+Date.now(),productId,qty,purchaseDate:date,shelf});
+      document.getElementById("purchaseQty").value=""; save(); toast("进货已记录");
+    });
+    document.getElementById("addSale").addEventListener("click", () => {
+      const productId=document.getElementById("salesFruit").value, qty=Number(document.getElementById("salesQty").value), date=document.getElementById("salesDate").value;
+      if(!productId || !Number.isFinite(qty) || qty<=0 || !date) return toast("请填写有效的销售记录");
+      if(date>=today && qty>stockFor(productId)) return toast(`库存只有 ${stockFor(productId).toFixed(1)} 斤，无法登记更多销量`);
+      if(date>=today) {
+        let remaining=qty;
+        const batches=data.batches.filter(b=>b.productId===productId && Number(b.qty)>0).sort((a,b)=>shiftDate(a.purchaseDate,Number(a.shelf)).localeCompare(shiftDate(b.purchaseDate,Number(b.shelf))));
+        for(const b of batches) { const used=Math.min(Number(b.qty),remaining); b.qty=Number(b.qty)-used; remaining-=used; if(remaining<=0) break; }
+      }
+      data.sales.push({id:"s-"+Date.now(),productId,qty,date,createdAt:new Date().toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"})});
+      document.getElementById("salesQty").value=""; save(); toast("销量已登记");
+    });
+    document.getElementById("exportCsv").addEventListener("click", () => {
+      const lines=[["日期","水果","销量（斤）","记录时间"],...data.sales.map(s=>[s.date,product(s.productId)?.name||"已删除水果",s.qty,s.createdAt||""])];
+      const csv="\uFEFF"+lines.map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+      const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})); a.download="水果销售台账.csv"; a.click(); URL.revokeObjectURL(a.href);
+    });
+    render();
+  </script>
+</body>
+</html>
