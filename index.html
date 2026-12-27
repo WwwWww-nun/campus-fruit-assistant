@@ -221,14 +221,37 @@
   <script>
     const KEY = "fresh-fruit-assistant-v1";
     const today = localDate(new Date());
-    const emojis = { "苹果":"🍎", "香蕉":"🍌", "橙子":"🍊", "草莓":"🍓", "西瓜":"🍉", "葡萄":"🍇", "梨":"🍐", "芒果":"🥭", "桃":"🍑", "蓝莓":"🫐", "猕猴桃":"🥝", "火龙果":"🐉" };
+    const emojis = { "苹果":"🍎", "香蕉":"🍌", "橙子":"🍊", "草莓":"🍓", "西瓜":"🍉", "葡萄":"🍇", "梨":"🍐", "芭乐":"🍐", "芒果":"🥭", "桃":"🍑", "桃子":"🍑", "蓝莓":"🫐", "猕猴桃":"🥝", "火龙果":"🐉", "李子":"🍑", "菠萝":"🍍", "柚子":"🍈", "樱桃":"🍒" };
+    const catalogFruits = [
+      ["grape", "葡萄"], ["guava", "芭乐"], ["strawberry", "草莓"],
+      ["peach", "桃子"], ["mango", "芒果"], ["plum", "李子"],
+      ["kiwi", "猕猴桃"], ["pineapple", "菠萝"], ["pomelo", "柚子"],
+      ["blueberry", "蓝莓"], ["cherry", "樱桃"]
+    ];
     const titles = { dashboard: "今天经营得怎么样？", inventory: "库存管理", sales: "销售台账", suggestions: "明日备货建议" };
     function localDate(d) { const x = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return x.toISOString().slice(0, 10); }
     function shiftDate(iso, days) { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + days); return localDate(d); }
     function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
     function emoji(name) { return emojis[name] || "🍏"; }
+    function addCatalogFruits(state) {
+      let changed = false;
+      for (const [id, name] of catalogFruits) {
+        if (!state.products.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+          state.products.push({ id:`p-${id}`, name, safety:0, shelf:null });
+          changed = true;
+        }
+      }
+      return changed;
+    }
     function readData() {
-      try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch (e) { console.error("读取本地数据失败", e); }
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (addCatalogFruits(saved)) localStorage.setItem(KEY, JSON.stringify(saved));
+          return saved;
+        }
+      } catch (e) { console.error("读取本地数据失败", e); }
       const sample = {
         products: [
           { id:"p-apple", name:"苹果", safety:3, shelf:7 },
@@ -248,6 +271,7 @@
           { id:"s5", productId:"p-banana", qty:5, date:shiftDate(today,-4), createdAt:"08:45" }
         ]
       };
+      addCatalogFruits(sample);
       localStorage.setItem(KEY, JSON.stringify(sample));
       return sample;
     }
