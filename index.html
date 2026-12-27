@@ -115,6 +115,8 @@
     .small-action { padding: 5px 8px; background: white; border: 1px solid var(--line); border-radius: 7px; color: #69766d; font-size: 10px; }
     .delete-fruit { padding: 6px 9px; color: #b7493d; background: #fff; border: 1px solid #f2d9d4; border-radius: 7px; font-size: 10px; white-space: nowrap; }
     .delete-fruit:hover { background: #fff5f2; }
+    .sample-note { display: inline-block; margin-left: 5px; color: #8b7655; font-size: 10px; font-weight: 500; }
+    .toolbar-actions { display: flex; gap: 8px; flex-shrink: 0; }
     @media (max-width: 900px) { .layout { grid-template-columns: 200px 1fr; } .stats { grid-template-columns: repeat(2, 1fr); } .columns { grid-template-columns: 1fr; } .form-grid { grid-template-columns: repeat(3, 1fr); } }
     @media (max-width: 620px) {
       .layout { display: block; padding-bottom: 63px; }
@@ -133,6 +135,7 @@
       .form-grid { grid-template-columns: 1fr 1fr; }
       .toolbar { align-items: flex-start; }
       .toolbar .primary { white-space: nowrap; }
+      .toolbar-actions { flex-wrap: wrap; }
     }
   </style>
 </head>
@@ -186,7 +189,7 @@
       </section>
 
       <section class="page" id="page-sales">
-        <div class="toolbar"><p>每天记一次销量，积累记录后备货建议会更有参考价值。</p><button class="danger-button" id="resetRecords">初始化进货和销售</button></div>
+        <div class="toolbar"><p>每天记一次销量，积累记录后备货建议会更有参考价值。</p><div class="toolbar-actions"><button class="secondary" id="loadSampleRecords">添加示例记录</button><button class="danger-button" id="resetRecords">初始化进货和销售</button></div></div>
         <div class="form-grid" id="salesForm">
           <div class="field"><label>水果</label><select id="salesFruit"></select></div>
           <div class="field"><label>销售数量（斤）</label><input id="salesQty" type="number" min="0.1" step="0.1" placeholder="例如 3"></div>
@@ -194,7 +197,7 @@
           <button class="primary" id="addSale">登记销售</button>
         </div>
         <div class="table-wrap"><table><thead><tr><th>日期</th><th>水果</th><th>销量</th><th>记录时间</th></tr></thead><tbody id="salesRows"></tbody></table></div>
-        <div class="help">录入历史销量也可以帮助生成建议。系统不会把历史销售记录再次扣减库存；只有今天及之后登记的销售会更新库存。</div>
+        <div class="help">录入历史销量也可以帮助生成建议。系统不会把历史销售记录再次扣减库存；只有今天及之后登记的销售会更新库存。示例记录会参与备货估算，可通过“初始化进货和销售”清除。</div>
       </section>
 
       <section class="page" id="page-suggestions">
@@ -310,13 +313,13 @@
           const expiry = shiftDate(b.purchaseDate, Number(b.shelf));
           const days = Math.ceil((new Date(expiry+"T12:00:00")-new Date(today+"T12:00:00"))/86400000);
           const status = days < 0 ? '<span class="badge red">已过期 · 需要补货</span>' : days <= 3 ? `<span class="badge red">${days === 0 ? "今日到期" : `${days} 天内到期`}</span>` : '<span class="badge">正常</span>';
-          return `<tr><td><div class="fruit-cell"><span>${emoji(p.name)}</span>${escapeHtml(p.name)}</div></td><td>${Number(b.qty).toLocaleString()} 斤</td><td>${p.safety} 斤</td><td>${b.purchaseDate}</td><td>${expiry}</td><td>${status}</td><td>${index === 0 ? deleteAction : ""}</td></tr>`;
+          return `<tr><td><div class="fruit-cell"><span>${emoji(p.name)}</span>${escapeHtml(p.name)}</div></td><td>${Number(b.qty).toLocaleString()} 斤</td><td>${p.safety} 斤</td><td>${b.purchaseDate}${b.demoId ? '<small class="sample-note">示例</small>' : ""}</td><td>${expiry}</td><td>${status}</td><td>${index === 0 ? deleteAction : ""}</td></tr>`;
         }).join("");
       }).join("");
       document.getElementById("inventoryRows").innerHTML = rows || '<tr><td colspan="7"><div class="empty">还没有水果，点“添加水果”开始记录吧。</div></td></tr>';
     }
     function renderSales() {
-      const rows = [...data.sales].sort((a,b) => b.date.localeCompare(a.date)).map(s => `<tr><td>${escapeHtml(s.date)}</td><td><div class="fruit-cell"><span>${emoji(product(s.productId)?.name || "")}</span>${escapeHtml(product(s.productId)?.name || "已删除水果")}</div></td><td><strong>${Number(s.qty).toLocaleString()} 斤</strong></td><td>${escapeHtml(s.createdAt || "—")}</td></tr>`).join("");
+      const rows = [...data.sales].sort((a,b) => b.date.localeCompare(a.date)).map(s => `<tr><td>${escapeHtml(s.date)}</td><td><div class="fruit-cell"><span>${emoji(product(s.productId)?.name || "")}</span>${escapeHtml(product(s.productId)?.name || "已删除水果")}</div></td><td><strong>${Number(s.qty).toLocaleString()} 斤</strong>${s.demoId ? '<small class="sample-note">示例</small>' : ""}</td><td>${escapeHtml(s.createdAt || "—")}</td></tr>`).join("");
       document.getElementById("salesRows").innerHTML = rows || '<tr><td colspan="4"><div class="empty">还没有销售记录。</div></td></tr>';
     }
     function renderSuggestions() {
@@ -342,7 +345,13 @@
       document.getElementById("statSales").innerHTML = `${sold.toFixed(1).replace(/\.0$/,"")} <small>斤</small>`;
       renderExpiry();
     }
-    function render() { renderSelects(); renderInventory(); renderSales(); renderSuggestions(); renderDashboard(); }
+    function renderSampleButton() {
+      const button = document.getElementById("loadSampleRecords");
+      const loaded = data.batches.some(b => b.demoId) || data.sales.some(s => s.demoId);
+      button.disabled = loaded;
+      button.textContent = loaded ? "示例记录已添加" : "添加示例记录";
+    }
+    function render() { renderSelects(); renderInventory(); renderSales(); renderSuggestions(); renderDashboard(); renderSampleButton(); }
     function toast(message) { const el = document.getElementById("toast"); el.textContent = message; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"), 2400); }
     function showPage(name) {
       document.querySelectorAll(".page").forEach(el => el.classList.toggle("active", el.id === `page-${name}`));
@@ -396,6 +405,22 @@
       data.sales.push({id:"s-"+Date.now(),productId,qty,date,createdAt:new Date().toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"})});
       document.getElementById("salesQty").value=""; save(); toast("销量已登记");
     });
+    document.getElementById("loadSampleRecords").addEventListener("click", () => {
+      if (data.batches.some(b => b.demoId) || data.sales.some(s => s.demoId)) return toast("示例记录已经添加过；如需重置，请先初始化进货和销售");
+      const preferredNames = ["苹果","香蕉","橙子","葡萄","芭乐","草莓","桃子","芒果","李子","猕猴桃","菠萝","柚子","蓝莓","樱桃"];
+      const selected = preferredNames.map(name => data.products.find(p => p.name === name)).filter(Boolean).slice(0,3);
+      if (!selected.length) return toast("请先添加水果，再导入示例记录");
+      selected.forEach((p,index) => {
+        const shelf = Number(p.shelf) || 7;
+        p.shelf = shelf;
+        data.batches.push({id:`demo-b-${Date.now()}-${index}`,productId:p.id,qty:[12,10,8][index],purchaseDate:shiftDate(today,-1-index),shelf,demoId:`demo-v1-purchase-${index}`});
+        [[-1,[3,2,4][index]],[-3,[2,3,2][index]],[-5,[3,2,3][index]]].forEach(([days,qty],saleIndex) => {
+          data.sales.push({id:`demo-s-${Date.now()}-${index}-${saleIndex}`,productId:p.id,qty,date:shiftDate(today,days),createdAt:"示例",demoId:`demo-v1-sale-${index}-${saleIndex}`});
+        });
+      });
+      save();
+      toast("已添加示例进货和销量记录");
+    });
     document.getElementById("resetRecords").addEventListener("click", () => {
       if (!window.confirm("确定清空这台设备此浏览器里的全部进货、库存和销售记录吗？水果名单会保留，清空后无法恢复。")) return;
       data.batches = [];
@@ -404,7 +429,7 @@
       toast("进货、库存和销售记录已清空");
     });
     document.getElementById("exportCsv").addEventListener("click", () => {
-      const lines=[["日期","水果","销量（斤）","记录时间"],...data.sales.map(s=>[s.date,product(s.productId)?.name||"已删除水果",s.qty,s.createdAt||""])];
+      const lines=[["日期","水果","销量（斤）","记录时间","备注"],...data.sales.map(s=>[s.date,product(s.productId)?.name||"已删除水果",s.qty,s.createdAt||"",s.demoId?"示例记录":""])];
       const csv="\uFEFF"+lines.map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
       const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})); a.download="水果销售台账.csv"; a.click(); URL.revokeObjectURL(a.href);
     });
