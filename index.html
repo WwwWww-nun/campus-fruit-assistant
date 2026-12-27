@@ -184,7 +184,7 @@
       </section>
 
       <section class="page" id="page-sales">
-        <div class="toolbar"><p>每天记一次销量，积累记录后备货建议会更有参考价值。</p></div>
+        <div class="toolbar"><p>每天记一次销量，积累记录后备货建议会更有参考价值。</p><button class="danger-button" id="resetRecords">初始化进货和销售</button></div>
         <div class="form-grid" id="salesForm">
           <div class="field"><label>水果</label><select id="salesFruit"></select></div>
           <div class="field"><label>销售数量（斤）</label><input id="salesQty" type="number" min="0.1" step="0.1" placeholder="例如 3"></div>
@@ -252,28 +252,18 @@
           return saved;
         }
       } catch (e) { console.error("读取本地数据失败", e); }
-      const sample = {
+      const initial = {
         products: [
           { id:"p-apple", name:"苹果", safety:3, shelf:7 },
           { id:"p-banana", name:"香蕉", safety:2, shelf:5 },
           { id:"p-orange", name:"橙子", safety:2, shelf:10 }
         ],
-        batches: [
-          { id:"b-apple", productId:"p-apple", qty:8, purchaseDate:shiftDate(today,-1), shelf:7 },
-          { id:"b-banana", productId:"p-banana", qty:4, purchaseDate:shiftDate(today,-3), shelf:5 },
-          { id:"b-orange", productId:"p-orange", qty:6, purchaseDate:shiftDate(today,-1), shelf:10 }
-        ],
-        sales: [
-          { id:"s1", productId:"p-apple", qty:5, date:shiftDate(today,-1), createdAt:"08:30" },
-          { id:"s2", productId:"p-banana", qty:4, date:shiftDate(today,-1), createdAt:"08:32" },
-          { id:"s3", productId:"p-orange", qty:3, date:shiftDate(today,-2), createdAt:"08:35" },
-          { id:"s4", productId:"p-apple", qty:6, date:shiftDate(today,-3), createdAt:"08:40" },
-          { id:"s5", productId:"p-banana", qty:5, date:shiftDate(today,-4), createdAt:"08:45" }
-        ]
+        batches: [],
+        sales: []
       };
-      addCatalogFruits(sample);
-      localStorage.setItem(KEY, JSON.stringify(sample));
-      return sample;
+      addCatalogFruits(initial);
+      localStorage.setItem(KEY, JSON.stringify(initial));
+      return initial;
     }
     let data = readData();
     function save() { localStorage.setItem(KEY, JSON.stringify(data)); render(); }
@@ -390,6 +380,13 @@
       }
       data.sales.push({id:"s-"+Date.now(),productId,qty,date,createdAt:new Date().toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"})});
       document.getElementById("salesQty").value=""; save(); toast("销量已登记");
+    });
+    document.getElementById("resetRecords").addEventListener("click", () => {
+      if (!window.confirm("确定清空这台设备此浏览器里的全部进货、库存和销售记录吗？水果名单会保留，清空后无法恢复。")) return;
+      data.batches = [];
+      data.sales = [];
+      save();
+      toast("进货、库存和销售记录已清空");
     });
     document.getElementById("exportCsv").addEventListener("click", () => {
       const lines=[["日期","水果","销量（斤）","记录时间"],...data.sales.map(s=>[s.date,product(s.productId)?.name||"已删除水果",s.qty,s.createdAt||""])];
