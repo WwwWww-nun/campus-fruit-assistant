@@ -113,6 +113,8 @@
     .toast { position: fixed; right: 22px; bottom: 22px; z-index: 9; padding: 12px 16px; border-radius: 10px; color: white; background: #243d30; box-shadow: var(--shadow); font-size: 12px; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; }
     .toast.show { opacity: 1; transform: translateY(0); }
     .small-action { padding: 5px 8px; background: white; border: 1px solid var(--line); border-radius: 7px; color: #69766d; font-size: 10px; }
+    .delete-fruit { padding: 6px 9px; color: #b7493d; background: #fff; border: 1px solid #f2d9d4; border-radius: 7px; font-size: 10px; white-space: nowrap; }
+    .delete-fruit:hover { background: #fff5f2; }
     @media (max-width: 900px) { .layout { grid-template-columns: 200px 1fr; } .stats { grid-template-columns: repeat(2, 1fr); } .columns { grid-template-columns: 1fr; } .form-grid { grid-template-columns: repeat(3, 1fr); } }
     @media (max-width: 620px) {
       .layout { display: block; padding-bottom: 63px; }
@@ -179,7 +181,7 @@
           <div class="field"><label>保质期（天）</label><input id="purchaseShelf" type="number" min="1" placeholder="例如 5"></div>
           <button class="primary" id="addPurchase">记录进货</button>
         </div>
-        <div class="table-wrap"><table><thead><tr><th>水果</th><th>当前库存</th><th>安全库存</th><th>进货日期</th><th>到期日期</th><th>状态</th></tr></thead><tbody id="inventoryRows"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>水果</th><th>当前库存</th><th>安全库存</th><th>进货日期</th><th>到期日期</th><th>状态</th><th>操作</th></tr></thead><tbody id="inventoryRows"></tbody></table></div>
         <div class="help">库存按进货批次管理；登记销售时会优先扣减较早到期的批次。临期提醒默认显示 3 天内到期的批次。</div>
       </section>
 
@@ -302,15 +304,16 @@
     function renderInventory() {
       const rows = data.products.map(p => {
         const batches = data.batches.filter(b => b.productId === p.id && Number(b.qty) > 0).sort((a,b) => a.purchaseDate.localeCompare(b.purchaseDate));
-        if (!batches.length) return `<tr><td><div class="fruit-cell"><span>${emoji(p.name)}</span>${escapeHtml(p.name)}</div></td><td class="qty-low">0 斤</td><td>${p.safety} 斤</td><td>—</td><td>—</td><td><span class="badge red">库存不足</span></td></tr>`;
-        return batches.map(b => {
+        const deleteAction = `<button class="delete-fruit" data-delete-product="${escapeHtml(p.id)}">删除水果</button>`;
+        if (!batches.length) return `<tr><td><div class="fruit-cell"><span>${emoji(p.name)}</span>${escapeHtml(p.name)}</div></td><td class="qty-low">0 斤</td><td>${p.safety} 斤</td><td>—</td><td>—</td><td><span class="badge red">库存不足</span></td><td>${deleteAction}</td></tr>`;
+        return batches.map((b,index) => {
           const expiry = shiftDate(b.purchaseDate, Number(b.shelf));
           const days = Math.ceil((new Date(expiry+"T12:00:00")-new Date(today+"T12:00:00"))/86400000);
           const status = days < 0 ? '<span class="badge red">已过期 · 需要补货</span>' : days <= 3 ? `<span class="badge red">${days === 0 ? "今日到期" : `${days} 天内到期`}</span>` : '<span class="badge">正常</span>';
-          return `<tr><td><div class="fruit-cell"><span>${emoji(p.name)}</span>${escapeHtml(p.name)}</div></td><td>${Number(b.qty).toLocaleString()} 斤</td><td>${p.safety} 斤</td><td>${b.purchaseDate}</td><td>${expiry}</td><td>${status}</td></tr>`;
+          return `<tr><td><div class="fruit-cell"><span>${emoji(p.name)}</span>${escapeHtml(p.name)}</div></td><td>${Number(b.qty).toLocaleString()} 斤</td><td>${p.safety} 斤</td><td>${b.purchaseDate}</td><td>${expiry}</td><td>${status}</td><td>${index === 0 ? deleteAction : ""}</td></tr>`;
         }).join("");
       }).join("");
-      document.getElementById("inventoryRows").innerHTML = rows || '<tr><td colspan="6"><div class="empty">还没有水果，点“添加水果”开始记录吧。</div></td></tr>';
+      document.getElementById("inventoryRows").innerHTML = rows || '<tr><td colspan="7"><div class="empty">还没有水果，点“添加水果”开始记录吧。</div></td></tr>';
     }
     function renderSales() {
       const rows = [...data.sales].sort((a,b) => b.date.localeCompare(a.date)).map(s => `<tr><td>${escapeHtml(s.date)}</td><td><div class="fruit-cell"><span>${emoji(product(s.productId)?.name || "")}</span>${escapeHtml(product(s.productId)?.name || "已删除水果")}</div></td><td><strong>${Number(s.qty).toLocaleString()} 斤</strong></td><td>${escapeHtml(s.createdAt || "—")}</td></tr>`).join("");
@@ -368,6 +371,18 @@
       const p=product(productId); p.shelf=shelf;
       data.batches.push({id:"b-"+Date.now(),productId,qty,purchaseDate:date,shelf});
       document.getElementById("purchaseQty").value=""; save(); toast("进货已记录");
+    });
+    document.getElementById("inventoryRows").addEventListener("click", event => {
+      const button = event.target.closest("[data-delete-product]");
+      if (!button) return;
+      const target = product(button.dataset.deleteProduct);
+      if (!target) return toast("找不到这个水果，可能已被删除");
+      if (!window.confirm(`确定删除“${target.name}”吗？它的全部库存批次和销售记录也会一并删除，且无法恢复。`)) return;
+      data.products = data.products.filter(p => p.id !== target.id);
+      data.batches = data.batches.filter(b => b.productId !== target.id);
+      data.sales = data.sales.filter(s => s.productId !== target.id);
+      save();
+      toast(`已删除${target.name}及其关联记录`);
     });
     document.getElementById("addSale").addEventListener("click", () => {
       const productId=document.getElementById("salesFruit").value, qty=Number(document.getElementById("salesQty").value), date=document.getElementById("salesDate").value;
